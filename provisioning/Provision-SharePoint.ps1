@@ -31,7 +31,7 @@ $ErrorActionPreference = "Stop"
 $SiteUrl = "$TenantUrl/sites/$SiteAlias"
 
 Write-Host "=== TeamsGames SharePoint Provisioning ===" -ForegroundColor Cyan
-Write-Host "Site URL: $SiteUrl"
+Write-Host "Site URL : $SiteUrl"
 
 # Connect to admin
 Write-Host "`n[1/8] Connecting to SharePoint Admin..." -ForegroundColor Yellow
@@ -176,7 +176,7 @@ function Add-IndexIfMissing($ListName, $FieldName) {
         Set-PnPField -List $ListName -Identity $FieldName -Values @{ Indexed = $true } | Out-Null
         Write-Host "  Indexed $ListName.$FieldName" -ForegroundColor Green
     } catch {
-        Write-Host "  Could not index $ListName.$FieldName: $_" -ForegroundColor Yellow
+        Write-Host "  Could not index $ListName.$FieldName : $_" -ForegroundColor Yellow
     }
 }
 
@@ -234,7 +234,7 @@ Set-PnPListPermission -Identity "SubmissionQueue" -Group $ownersGroup -AddRole "
 # Using "Contribute" here as a starting point; replace with custom AddOnly level
 # to prevent read-back. See docs/architecture.md for custom permission level setup.
 Set-PnPListPermission -Identity "SubmissionQueue" -User $everyoneGroup -AddRole "Contribute" | Out-Null
-Write-Host "  SubmissionQueue: Everyone=Contribute (upgrade to AddOnly custom level — see architecture.md)" -ForegroundColor Yellow
+Write-Host "  SubmissionQueue: Everyone=Contribute (upgrade to AddOnly custom level - see architecture.md)" -ForegroundColor Yellow
 
 # -------------------------------------------------------
 # [8/8] Seed initial data
@@ -262,7 +262,7 @@ Write-Host "  1. Create custom 'AddOnly' permission level on this site (see arch
 Write-Host "  2. Apply AddOnly level to Everyone on SubmissionQueue (replacing Contribute)" -ForegroundColor White
 Write-Host "  3. Add daily challenge entries to DailyChallenges list" -ForegroundColor White
 Write-Host "  4. Import Power Automate flows from /flows folder" -ForegroundColor White
-Write-Host "  5. Run: gulp bundle --ship && gulp package-solution --ship" -ForegroundColor White
+Write-Host "  5. Run: gulp bundle --ship  then  gulp package-solution --ship" -ForegroundColor White
 Write-Host "  6. Upload .sppkg to App Catalog" -ForegroundColor White
 Write-Host ""
 Write-Host "Site URL: $SiteUrl" -ForegroundColor Cyan
