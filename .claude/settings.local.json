@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(powershell.exe -ExecutionPolicy Bypass -File \".\\\\Provision-SharePoint.ps1\" -TenantUrl \"https://lukecuts.sharepoint.com\" -AdminUrl \"https://lukecuts-admin.sharepoint.com\" -ClientId \"9f44fbfd-44e7-463b-ab63-d0676e81e629\" -Thumbprint \"BF54C4213EA8EC8A46CB058F9F94D4D30BBDF75D\" -Owner \"luke@lukecutmore.com\")"
+    ]
+  }
+}

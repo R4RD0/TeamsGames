@@ -6,14 +6,53 @@
     Run this once during initial deployment. Requires PnP.PowerShell module.
     Install: Install-Module PnP.PowerShell
 
+    Authentication uses Entra ID certificate-based app-only auth.
+    Run New-AppCertificate.ps1 first to generate the certificate, then upload
+    the .cer file to your Entra ID app registration under Certificates & secrets.
+
 .PARAMETER TenantUrl
     Your SharePoint tenant root URL, e.g. https://contoso.sharepoint.com
 
 .PARAMETER AdminUrl
     Your SharePoint Admin Center URL, e.g. https://contoso-admin.sharepoint.com
 
+.PARAMETER ClientId
+    The Entra ID app registration client ID (application ID).
+
+.PARAMETER Tenant
+    Your tenant domain or ID, e.g. contoso.onmicrosoft.com.
+    If omitted, derived from TenantUrl.
+
+.PARAMETER CertificatePath
+    Path to the .pfx certificate file. Use with -CertificatePassword if the file is password-protected.
+    Mutually exclusive with -Thumbprint.
+
+.PARAMETER CertificatePassword
+    Password for the .pfx file, as a SecureString. Only used with -CertificatePath.
+
+.PARAMETER Thumbprint
+    Thumbprint of a certificate already installed in the current user's certificate store.
+    Mutually exclusive with -CertificatePath.
+
+.PARAMETER Owner
+    UPN of the site collection owner, e.g. admin@contoso.onmicrosoft.com.
+
 .EXAMPLE
-    .\Provision-SharePoint.ps1 -TenantUrl "https://contoso.sharepoint.com" -AdminUrl "https://contoso-admin.sharepoint.com"
+    .\Provision-SharePoint.ps1 `
+        -TenantUrl "https://contoso.sharepoint.com" `
+        -AdminUrl "https://contoso-admin.sharepoint.com" `
+        -ClientId "00000000-0000-0000-0000-000000000000" `
+        -CertificatePath ".\teamsgames-app.pfx" `
+        -CertificatePassword (Read-Host -AsSecureString "Cert password") `
+        -Owner "admin@contoso.onmicrosoft.com"
+
+.EXAMPLE
+    .\Provision-SharePoint.ps1 `
+        -TenantUrl "https://contoso.sharepoint.com" `
+        -AdminUrl "https://contoso-admin.sharepoint.com" `
+        -ClientId "00000000-0000-0000-0000-000000000000" `
+        -Thumbprint "ABC123DEF456..." `
+        -Owner "admin@contoso.onmicrosoft.com"
 #>
 
 param(
@@ -23,6 +62,24 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$AdminUrl,
 
+    [Parameter(Mandatory=$true)]
+    [string]$ClientId,
+
+    [Parameter(Mandatory=$false)]
+    [string]$Tenant,
+
+    [Parameter(Mandatory=$true)]
+    [string]$Owner,
+
+    [Parameter(Mandatory=$false, ParameterSetName="PfxFile")]
+    [string]$CertificatePath,
+
+    [Parameter(Mandatory=$false, ParameterSetName="PfxFile")]
+    [SecureString]$CertificatePassword,
+
+    [Parameter(Mandatory=$false, ParameterSetName="Thumbprint")]
+    [string]$Thumbprint,
+
     [string]$SiteAlias = "TeamsGamesData",
     [string]$SiteTitle = "TeamsGames Data"
 )
@@ -30,34 +87,73 @@ param(
 $ErrorActionPreference = "Stop"
 $SiteUrl = "$TenantUrl/sites/$SiteAlias"
 
+# Derive tenant domain from URL if not supplied
+$ResolvedTenant = if (-not [string]::IsNullOrWhiteSpace($Tenant)) {
+    $Tenant
+} else {
+    $hostName = ([Uri]$TenantUrl).Host
+    if ($hostName -match '^([^.]+)\.sharepoint\.com$') { "$($Matches[1]).onmicrosoft.com" }
+    else { throw "Cannot derive tenant domain from '$TenantUrl'. Please supply -Tenant explicitly." }
+}
+
+# Build the shared Connect-PnPOnline parameter splat
+$connectParams = @{
+    ClientId = $ClientId
+    Tenant   = $ResolvedTenant
+}
+if ($PSCmdlet.ParameterSetName -eq "Thumbprint") {
+    $connectParams["Thumbprint"] = $Thumbprint
+} else {
+    $connectParams["CertificatePath"] = $CertificatePath
+    if ($CertificatePassword) { $connectParams["CertificatePassword"] = $CertificatePassword }
+}
+
 Write-Host "=== TeamsGames SharePoint Provisioning ===" -ForegroundColor Cyan
 Write-Host "Site URL : $SiteUrl"
+Write-Host "Tenant   : $ResolvedTenant"
 
-# Connect to admin
+# -------------------------------------------------------
+# [1/8] Connect to admin
+# -------------------------------------------------------
 Write-Host "`n[1/8] Connecting to SharePoint Admin..." -ForegroundColor Yellow
-Connect-PnPOnline -Url $AdminUrl -Interactive
+Connect-PnPOnline -Url $AdminUrl @connectParams
 
-# Create site
+# -------------------------------------------------------
+# [2/8] Create site collection
+# -------------------------------------------------------
 Write-Host "[2/8] Creating site collection..." -ForegroundColor Yellow
 $existingSite = Get-PnPTenantSite -Url $SiteUrl -ErrorAction SilentlyContinue
 if ($null -eq $existingSite) {
-    New-PnPSite -Type TeamSiteWithoutMicrosoft365Group `
+    New-PnPTenantSite `
         -Title $SiteTitle `
         -Url $SiteUrl `
-        -Owner (Get-PnPProperty -ClientObject (Get-PnPContext).Web -Property CurrentUser).LoginName `
-        -TimeZone 2
-    Write-Host "  Site created." -ForegroundColor Green
+        -Owner $Owner `
+        -Template "STS#3" `
+        -TimeZone 2 | Out-Null
+    Write-Host "  Site creation requested." -ForegroundColor Green
+
+    for ($attempt = 1; $attempt -le 30; $attempt++) {
+        Start-Sleep -Seconds 10
+        $existingSite = Get-PnPTenantSite -Url $SiteUrl -ErrorAction SilentlyContinue
+        if ($null -ne $existingSite) {
+            Write-Host "  Site ready." -ForegroundColor Green
+            break
+        }
+        Write-Host "  Waiting for site... ($attempt/30)" -ForegroundColor DarkGray
+    }
+
+    if ($null -eq $existingSite) {
+        throw "Site creation was requested but $SiteUrl did not appear in the tenant within 5 minutes."
+    }
 } else {
     Write-Host "  Site already exists, skipping creation." -ForegroundColor Gray
 }
-
-# Connect to the new site
-Connect-PnPOnline -Url $SiteUrl -Interactive
 
 # -------------------------------------------------------
 # [3/8] Create Lists
 # -------------------------------------------------------
 Write-Host "[3/8] Creating lists..." -ForegroundColor Yellow
+Connect-PnPOnline -Url $SiteUrl @connectParams
 
 function Ensure-List($Title, $Template = "GenericList") {
     $list = Get-PnPList -Identity $Title -ErrorAction SilentlyContinue
@@ -172,7 +268,6 @@ Write-Host "[5/8] Adding column indexes..." -ForegroundColor Yellow
 
 function Add-IndexIfMissing($ListName, $FieldName) {
     try {
-        $field = Get-PnPField -List $ListName -Identity $FieldName
         Set-PnPField -List $ListName -Identity $FieldName -Values @{ Indexed = $true } | Out-Null
         Write-Host "  Indexed $ListName.$FieldName" -ForegroundColor Green
     } catch {
@@ -194,16 +289,17 @@ Add-IndexIfMissing "Streaks" "UserId"
 # [6/8] Remove AnswerHash from default DailyChallenges view
 # -------------------------------------------------------
 Write-Host "[6/8] Securing AnswerHash column..." -ForegroundColor Yellow
-try {
-    $view = Get-PnPView -List "DailyChallenges" -Identity "All Items"
-    $viewFields = $view.ViewFields
-    if ($viewFields -contains "AnswerHash") {
-        $viewFields.Remove("AnswerHash")
-        Set-PnPView -List "DailyChallenges" -Identity "All Items" -Fields $viewFields | Out-Null
-        Write-Host "  Removed AnswerHash from default view." -ForegroundColor Green
-    }
-} catch {
-    Write-Host "  Warning: could not remove AnswerHash from view. Do this manually." -ForegroundColor Yellow
+$ctx = Get-PnPContext
+$view = Get-PnPView -List "DailyChallenges" -Identity "All Items"
+$ctx.Load($view.ViewFields)
+$ctx.ExecuteQuery()
+$currentFields = @($view.ViewFields)
+if ($currentFields -contains "AnswerHash") {
+    $newFields = $currentFields | Where-Object { $_ -ne "AnswerHash" }
+    Set-PnPView -List "DailyChallenges" -Identity "All Items" -Fields $newFields | Out-Null
+    Write-Host "  Removed AnswerHash from default view." -ForegroundColor Green
+} else {
+    Write-Host "  AnswerHash already not in default view." -ForegroundColor Gray
 }
 
 # -------------------------------------------------------
@@ -211,58 +307,58 @@ try {
 # -------------------------------------------------------
 Write-Host "[7/8] Configuring list permissions..." -ForegroundColor Yellow
 
-# Get the Everyone except external users group
 $everyoneGroup = "Everyone except external users"
 
-# Create AddOnly permission level
-$web = Get-PnPWeb
-$ctx = Get-PnPContext
-
 Write-Host "  Breaking inheritance on Submissions list (no user access)..." -ForegroundColor Yellow
-Set-PnPList -Identity "Submissions" -BreakRoleInheritance $true -CopyRoleAssignments $false | Out-Null
+Set-PnPList -Identity "Submissions" -BreakRoleInheritance -CopyRoleAssignments:$false | Out-Null
 Write-Host "  Submissions list locked down." -ForegroundColor Green
 
 Write-Host "  Breaking inheritance on SubmissionQueue list..." -ForegroundColor Yellow
-Set-PnPList -Identity "SubmissionQueue" -BreakRoleInheritance $true -CopyRoleAssignments $false | Out-Null
+Set-PnPList -Identity "SubmissionQueue" -BreakRoleInheritance -CopyRoleAssignments:$false | Out-Null
 
-# Grant Contribute to site owners on SubmissionQueue (flow runs as site owner / app identity)
 $ownersGroup = Get-PnPGroup -AssociatedOwnerGroup
 Set-PnPListPermission -Identity "SubmissionQueue" -Group $ownersGroup -AddRole "Full Control" | Out-Null
 
-# Grant AddOnly on SubmissionQueue to everyone
-# Note: SharePoint built-in "Contribute" allows read - we need a custom level
-# Using "Contribute" here as a starting point; replace with custom AddOnly level
-# to prevent read-back. See docs/architecture.md for custom permission level setup.
-Set-PnPListPermission -Identity "SubmissionQueue" -User $everyoneGroup -AddRole "Contribute" | Out-Null
-Write-Host "  SubmissionQueue: Everyone=Contribute (upgrade to AddOnly custom level - see architecture.md)" -ForegroundColor Yellow
+# Create custom AddOnly permission level (add items only — no read/edit/delete)
+Write-Host "  Creating AddOnly permission level..." -ForegroundColor Yellow
+$existingRole = Get-PnPRoleDefinition -Identity "AddOnly" -ErrorAction SilentlyContinue
+if ($null -eq $existingRole) {
+    Add-PnPRoleDefinition -RoleName "AddOnly" `
+        -Clone "Contribute" `
+        -Description "Submit only — can add items but not read, edit or delete" `
+        -Exclude ViewListItems, EditListItems, DeleteListItems, ApproveItems, ViewVersions, DeleteVersions, ManagePersonalViews, ManageLists, CreateAlerts, ViewUsageData | Out-Null
+    Write-Host "  AddOnly permission level created." -ForegroundColor Green
+} else {
+    Write-Host "  AddOnly permission level already exists." -ForegroundColor Gray
+}
+
+Set-PnPListPermission -Identity "SubmissionQueue" -User $everyoneGroup -AddRole "AddOnly" | Out-Null
+Write-Host "  SubmissionQueue: Everyone=AddOnly (submit only, no read-back)." -ForegroundColor Green
 
 # -------------------------------------------------------
 # [8/8] Seed initial data
 # -------------------------------------------------------
 Write-Host "[8/8] Seeding initial data..." -ForegroundColor Yellow
 
-# Add Wordle game entry
 $existingGame = Get-PnPListItem -List "Games" -Query "<View><Query><Where><Eq><FieldRef Name='Title'/><Value Type='Text'>wordle</Value></Eq></Where></Query></View>"
 if ($existingGame.Count -eq 0) {
     Add-PnPListItem -List "Games" -Values @{
-        Title = "wordle"
-        GameName = "Daily Word"
-        Description = "Guess the 5-letter word in 6 attempts. Letters change colour to show how close you are."
-        IsActive = $true
-        ScoringType = "attempts"
+        Title         = "wordle"
+        GameName      = "Daily Word"
+        Description   = "Guess the 5-letter word in 6 attempts. Letters change colour to show how close you are."
+        IsActive      = $true
+        ScoringType   = "attempts"
         SortDirection = "lower_better"
-        CreatedDate = [DateTime]::Now
+        CreatedDate   = [DateTime]::Now
     } | Out-Null
     Write-Host "  Added Wordle game entry." -ForegroundColor Green
 }
 
 Write-Host "`n=== Provisioning complete ===" -ForegroundColor Cyan
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "  1. Create custom 'AddOnly' permission level on this site (see architecture.md)" -ForegroundColor White
-Write-Host "  2. Apply AddOnly level to Everyone on SubmissionQueue (replacing Contribute)" -ForegroundColor White
-Write-Host "  3. Add daily challenge entries to DailyChallenges list" -ForegroundColor White
-Write-Host "  4. Import Power Automate flows from /flows folder" -ForegroundColor White
-Write-Host "  5. Run: gulp bundle --ship  then  gulp package-solution --ship" -ForegroundColor White
-Write-Host "  6. Upload .sppkg to App Catalog" -ForegroundColor White
+Write-Host "  1. Add daily challenge entries to DailyChallenges list" -ForegroundColor White
+Write-Host "  2. Build Power Automate flows (see flows/README.md)" -ForegroundColor White
+Write-Host "  3. Run: gulp bundle --ship  then  gulp package-solution --ship" -ForegroundColor White
+Write-Host "  4. Upload .sppkg to App Catalog and sync to Teams" -ForegroundColor White
 Write-Host ""
 Write-Host "Site URL: $SiteUrl" -ForegroundColor Cyan
