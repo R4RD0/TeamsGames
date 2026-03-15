@@ -1,0 +1,135 @@
+$correct: #538d4e;
+$present: #b59f3b;
+$absent: #3a3a3c;
+$empty-border: #565758;
+$text: #ffffff;
+$bg: #121213;
+$key-bg: #818384;
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.message {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: #333;
+  color: #fff;
+  min-width: 160px;
+  text-align: center;
+}
+
+.messageWin {
+  background: $correct;
+}
+
+.messageLoss {
+  background: #a4262c;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.row {
+  display: flex;
+  gap: 5px;
+}
+
+.cell {
+  width: 52px;
+  height: 52px;
+  border: 2px solid #3a3a3c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  color: $text;
+  background: transparent;
+  text-transform: uppercase;
+  user-select: none;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.cellFilled {
+  border-color: #999;
+}
+
+.cell_correct { background: $correct; border-color: $correct; }
+.cell_present { background: $present; border-color: $present; }
+.cell_absent  { background: $absent;  border-color: $absent; }
+.cell_empty   {}
+
+.keyboard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 500px;
+}
+
+.keyRow {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+
+.key {
+  height: 56px;
+  min-width: 40px;
+  padding: 0 6px;
+  border-radius: 4px;
+  border: none;
+  background: $key-bg;
+  color: $text;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.2s;
+  text-transform: uppercase;
+
+  &:hover {
+    filter: brightness(1.15);
+  }
+}
+
+.keyWide {
+  min-width: 64px;
+  font-size: 12px;
+}
+
+.key_correct { background: $correct; }
+.key_present { background: $present; }
+.key_absent  { background: $absent; }
+.key_empty   {}
+
+.submitting {
+  font-size: 13px;
+  color: #999;
+}
+
+.submittedBadge {
+  font-size: 13px;
+  color: $correct;
+  font-weight: 600;
+  padding: 8px 16px;
+  background: rgba(83,141,78,0.15);
+  border-radius: 4px;
+}
+
+.alreadyPlayed {
+  text-align: center;
+  padding: 40px 20px;
+  h2 { font-size: 18px; margin-bottom: 8px; }
+  p  { color: #605e5c; font-size: 14px; }
+}

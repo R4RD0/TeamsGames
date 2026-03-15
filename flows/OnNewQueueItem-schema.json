@@ -1,0 +1,117 @@
+{
+  "flow_name": "TeamsGames-OnNewQueueItem",
+  "description": "Validates and processes score submissions from the SubmissionQueue SharePoint list. Standard connectors only.",
+  "trigger": {
+    "type": "SharePoint-WhenItemCreated",
+    "site": "{{TEAMS_GAMES_SITE_URL}}",
+    "list": "SubmissionQueue"
+  },
+  "variables": {
+    "UniqueKey": "concat(triggerBody()?['UserId'], '-', triggerBody()?['GameId'], '-', triggerBody()?['ChallengeDate'])",
+    "Today": "formatDateTime(utcNow(), 'yyyy-MM-dd')",
+    "ValidationStatus": "Valid",
+    "RejectionReason": "",
+    "NewStreak": 1
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "Get_Challenge",
+      "action": "SharePoint-GetItem",
+      "list": "DailyChallenges",
+      "filter": "Title eq '@{triggerBody()?['ChallengeId']}'"
+    },
+    {
+      "step": 2,
+      "name": "Check_Challenge_Active",
+      "action": "Condition",
+      "condition": "AND(equals(body('Get_Challenge')?['PublishStatus'],'Active'), equals(formatDateTime(body('Get_Challenge')?['ChallengeDate'],'yyyy-MM-dd'), variables('Today')))",
+      "if_false": "Set ValidationStatus=Rejected, RejectionReason=No active challenge, Write Submissions, Delete queue item, Terminate"
+    },
+    {
+      "step": 3,
+      "name": "Check_Duplicate",
+      "action": "SharePoint-GetItems",
+      "list": "Submissions",
+      "filter": "UniqueKey eq '@{variables('UniqueKey')}'",
+      "top": 1
+    },
+    {
+      "step": 4,
+      "name": "If_Duplicate",
+      "action": "Condition",
+      "condition": "greater(length(body('Check_Duplicate')?['value']), 0)",
+      "if_true": "Set ValidationStatus=Rejected, RejectionReason=Duplicate, Write Submissions, Delete queue item, Terminate"
+    },
+    {
+      "step": 5,
+      "name": "Validate_Shape",
+      "action": "Condition",
+      "condition": "AND(greaterOrEquals(triggerBody()?['Attempts'],1), lessOrEquals(triggerBody()?['Attempts'], add(body('Get_Challenge')?['MaxAttempts'],1)), greaterOrEquals(triggerBody()?['DurationSeconds'],5))",
+      "if_false": "Set ValidationStatus=Suspicious"
+    },
+    {
+      "step": 6,
+      "name": "Get_User_Profile",
+      "action": "O365Users-GetUserProfile",
+      "userId": "@{triggerBody()?['UserId']}"
+    },
+    {
+      "step": 7,
+      "name": "Write_To_Submissions",
+      "action": "SharePoint-CreateItem",
+      "list": "Submissions",
+      "fields": {
+        "Title": "@{variables('UniqueKey')}",
+        "UserId": "@{triggerBody()?['UserId']}",
+        "DisplayName": "@{body('Get_User_Profile')?['displayName']}",
+        "Department": "@{body('Get_User_Profile')?['department']}",
+        "GameId": "@{triggerBody()?['GameId']}",
+        "ChallengeId": "@{triggerBody()?['ChallengeId']}",
+        "ChallengeDate": "@{triggerBody()?['ChallengeDate']}",
+        "Attempts": "@{triggerBody()?['Attempts']}",
+        "DurationSeconds": "@{triggerBody()?['DurationSeconds']}",
+        "Score": "@{triggerBody()?['Attempts']}",
+        "ResultPayload": "@{triggerBody()?['ResultPayload']}",
+        "ValidationStatus": "@{variables('ValidationStatus')}",
+        "RejectionReason": "@{variables('RejectionReason')}",
+        "UniqueKey": "@{variables('UniqueKey')}",
+        "ProcessedAt": "@{utcNow()}",
+        "SourceQueueItemId": "@{triggerBody()?['ID']}",
+        "ClientVersion": "@{triggerBody()?['ClientVersion']}"
+      }
+    },
+    {
+      "step": 8,
+      "name": "Get_Streak",
+      "action": "SharePoint-GetItems",
+      "list": "Streaks",
+      "filter": "Title eq '@{concat(triggerBody()?['UserId'],'-',triggerBody()?['GameId'])}'",
+      "top": 1
+    },
+    {
+      "step": 9,
+      "name": "Upsert_Streak",
+      "action": "Condition",
+      "condition": "greater(length(body('Get_Streak')?['value']), 0)",
+      "if_true": {
+        "description": "Update existing streak",
+        "newStreak": "if(equals(formatDateTime(first(body('Get_Streak')?['value'])?['LastCompletedDate'],'yyyy-MM-dd'),formatDateTime(addDays(utcNow(),-1),'yyyy-MM-dd')),add(first(body('Get_Streak')?['value'])?['CurrentStreak'],1),1)",
+        "action": "SharePoint-UpdateItem"
+      },
+      "if_false": {
+        "description": "Create new streak record",
+        "action": "SharePoint-CreateItem",
+        "CurrentStreak": 1,
+        "BestStreak": 1
+      }
+    },
+    {
+      "step": 10,
+      "name": "Delete_Queue_Item",
+      "action": "SharePoint-DeleteItem",
+      "list": "SubmissionQueue",
+      "itemId": "@{triggerBody()?['ID']}"
+    }
+  ]
+}

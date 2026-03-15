@@ -1,0 +1,59 @@
+.wrapper {
+  width: 100%;
+}
+
+.heading {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: #0078d4;
+}
+
+.name {
+  font-size: 14px;
+  color: #605e5c;
+  margin: 0 0 20px;
+}
+
+.statsGrid {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.statCard {
+  background: #f3f2f1;
+  border-radius: 8px;
+  padding: 16px 24px;
+  text-align: center;
+  min-width: 100px;
+}
+
+.statValue {
+  font-size: 32px;
+  font-weight: 700;
+  color: #0078d4;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.statLabel {
+  font-size: 11px;
+  color: #605e5c;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.streakMsg {
+  font-size: 14px;
+  color: #538d4e;
+  font-weight: 600;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 0;
+  color: #605e5c;
+  font-size: 14px;
+}

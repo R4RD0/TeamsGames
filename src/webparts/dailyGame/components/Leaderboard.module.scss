@@ -1,0 +1,70 @@
+.wrapper {
+  width: 100%;
+}
+
+.heading {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  color: #0078d4;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 2px solid #e1e1e1;
+    color: #605e5c;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  td {
+    padding: 8px;
+    border-bottom: 1px solid #f3f2f1;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+.currentUser {
+  background: #e8f4fd;
+  font-weight: 600;
+}
+
+.rank {
+  width: 36px;
+  text-align: center;
+}
+
+.name {
+  max-width: 200px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.you {
+  color: #0078d4;
+  font-size: 12px;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 0;
+  color: #605e5c;
+  p { margin: 4px 0; font-size: 14px; }
+}
+
+.hint {
+  font-size: 12px !important;
+  color: #a19f9d !important;
+}

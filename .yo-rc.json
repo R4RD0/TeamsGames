@@ -1,0 +1,42 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "isCreatingSolution": true,
+    "nodeVersion": "18.18.0",
+    "packageManager": "npm",
+    "solution": {
+      "name": "teams-games",
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "title": "TeamsGames",
+      "version": "1.0.0.0",
+      "includeClientSideAssets": true,
+      "isDomainIsolated": false,
+      "developer": {
+        "name": "",
+        "websiteUrl": "",
+        "privacyUrl": "",
+        "termsOfUseUrl": "",
+        "mpnId": "Undefined-1.19.0"
+      },
+      "metadata": {
+        "shortDescription": {
+          "default": "Daily games for Microsoft Teams"
+        },
+        "longDescription": {
+          "default": "Daily games for Microsoft Teams"
+        },
+        "screenshotPaths": [],
+        "videoUrl": "",
+        "categories": []
+      },
+      "features": [
+        {
+          "title": "TeamsGames Feature",
+          "description": "The feature that activates elements of the TeamsGames solution.",
+          "id": "b1c2d3e4-f5a6-7890-bcde-fa1234567890",
+          "version": "1.0.0.0"
+        }
+      ]
+    },
+    "componentType": "webpart"
+  }
+}

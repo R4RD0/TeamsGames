@@ -1,0 +1,114 @@
+{
+  "flow_name": "TeamsGames-DailyLeaderboardRebuild",
+  "description": "Rebuilds the LeaderboardSnapshots list from validated Submissions. Runs nightly at 23:58. Standard connectors only.",
+  "trigger": {
+    "type": "Recurrence",
+    "frequency": "Day",
+    "interval": 1,
+    "startTime": "23:58:00",
+    "timezone": "GMT Standard Time"
+  },
+  "variables": {
+    "Today": "formatDateTime(utcNow(), 'yyyy-MM-dd')",
+    "CurrentRank": 1,
+    "PreviousCompositeScore": -1
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "Get_Active_Games",
+      "action": "SharePoint-GetItems",
+      "list": "Games",
+      "filter": "IsActive eq 1"
+    },
+    {
+      "step": 2,
+      "name": "For_Each_Game",
+      "action": "ApplyToEach",
+      "input": "body('Get_Active_Games')?['value']",
+      "steps": [
+        {
+          "step": "2a",
+          "name": "Get_Todays_Valid_Submissions",
+          "action": "SharePoint-GetItems",
+          "list": "Submissions",
+          "filter": "GameId eq '@{items('For_Each_Game')?['Title']}' and ChallengeDate eq '@{variables('Today')}' and ValidationStatus eq 'Valid'",
+          "top": 5000
+        },
+        {
+          "step": "2b",
+          "name": "Sort_Submissions",
+          "action": "Compose",
+          "description": "Sort by composite score: mul(Attempts,100000) + DurationSeconds",
+          "expression": "sort(body('Get_Todays_Valid_Submissions')?['value'], 'add(mul(item()?[''Attempts''],100000),item()?[''DurationSeconds''])')"
+        },
+        {
+          "step": "2c",
+          "name": "Reset_Rank_Variables",
+          "action": "SetVariable",
+          "CurrentRank": 1,
+          "PreviousCompositeScore": -1
+        },
+        {
+          "step": "2d",
+          "name": "For_Each_Submission",
+          "action": "ApplyToEach",
+          "input": "body('Sort_Submissions')",
+          "steps": [
+            {
+              "name": "Compute_Composite",
+              "expression": "add(mul(items('For_Each_Submission')?['Attempts'],100000),items('For_Each_Submission')?['DurationSeconds'])"
+            },
+            {
+              "name": "Compute_Rank",
+              "expression": "if(equals(variables('CompositeScore'),variables('PreviousCompositeScore')),variables('CurrentRank'),variables('CurrentRank'))"
+            },
+            {
+              "name": "Get_Streak_For_User",
+              "action": "SharePoint-GetItems",
+              "list": "Streaks",
+              "filter": "Title eq '@{concat(items('For_Each_Submission')?['UserId'],'-',items('For_Each_Game')?['Title'])}'",
+              "top": 1
+            },
+            {
+              "name": "Snapshot_Title",
+              "expression": "concat(items('For_Each_Game')?['Title'],'-',variables('Today'),'-',items('For_Each_Submission')?['UserId'])"
+            },
+            {
+              "name": "Get_Existing_Snapshot",
+              "action": "SharePoint-GetItems",
+              "list": "LeaderboardSnapshots",
+              "filter": "Title eq '@{variables('SnapshotTitle')}'",
+              "top": 1
+            },
+            {
+              "name": "Upsert_Snapshot",
+              "action": "Condition",
+              "description": "Create or update LeaderboardSnapshots item",
+              "fields": {
+                "Title": "@{variables('SnapshotTitle')}",
+                "GameId": "@{items('For_Each_Game')?['Title']}",
+                "ChallengeDate": "@{variables('Today')}",
+                "UserId": "@{items('For_Each_Submission')?['UserId']}",
+                "DisplayName": "@{items('For_Each_Submission')?['DisplayName']}",
+                "Department": "@{items('For_Each_Submission')?['Department']}",
+                "Rank": "@{variables('CurrentRank')}",
+                "Score": "@{items('For_Each_Submission')?['Score']}",
+                "Attempts": "@{items('For_Each_Submission')?['Attempts']}",
+                "DurationSeconds": "@{items('For_Each_Submission')?['DurationSeconds']}",
+                "CurrentStreak": "@{if(greater(length(body('Get_Streak_For_User')?['value']),0),first(body('Get_Streak_For_User')?['value'])?['CurrentStreak'],0)}",
+                "CalculatedAt": "@{utcNow()}"
+              }
+            },
+            {
+              "name": "Increment_Rank",
+              "action": "SetVariable",
+              "description": "Only increment rank if composite score differs from previous",
+              "expression": "if(equals(variables('CompositeScore'),variables('PreviousCompositeScore')),variables('CurrentRank'),add(variables('CurrentRank'),1))"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
