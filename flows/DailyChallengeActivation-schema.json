@@ -1,0 +1,69 @@
+{
+  "flow_name": "TeamsGames-DailyChallengeActivation",
+  "description": "Activates today's scheduled challenge at midnight and archives yesterday's. Runs daily at 00:01. Standard connectors only.",
+  "trigger": {
+    "type": "Recurrence",
+    "frequency": "Day",
+    "interval": 1,
+    "startTime": "00:01:00",
+    "timezone": "GMT Standard Time"
+  },
+  "variables": {
+    "Today": "formatDateTime(utcNow(), 'yyyy-MM-dd')",
+    "Yesterday": "formatDateTime(addDays(utcNow(), -1), 'yyyy-MM-dd')"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "name": "Get_Todays_Scheduled_Challenges",
+      "action": "SharePoint-GetItems",
+      "list": "DailyChallenges",
+      "filter": "PublishStatus eq 'Scheduled' and ChallengeDate eq '@{variables('Today')}'",
+      "top": 10
+    },
+    {
+      "step": 2,
+      "name": "Activate_Todays_Challenges",
+      "action": "ApplyToEach",
+      "input": "body('Get_Todays_Scheduled_Challenges')?['value']",
+      "steps": [
+        {
+          "name": "Set_Active",
+          "action": "SharePoint-UpdateItem",
+          "list": "DailyChallenges",
+          "itemId": "@{items('Activate_Todays_Challenges')?['ID']}",
+          "fields": {
+            "PublishStatus": "Active",
+            "IsActive": true
+          }
+        }
+      ]
+    },
+    {
+      "step": 3,
+      "name": "Get_Yesterdays_Active_Challenges",
+      "action": "SharePoint-GetItems",
+      "list": "DailyChallenges",
+      "filter": "PublishStatus eq 'Active' and ChallengeDate eq '@{variables('Yesterday')}'",
+      "top": 10
+    },
+    {
+      "step": 4,
+      "name": "Archive_Yesterdays_Challenges",
+      "action": "ApplyToEach",
+      "input": "body('Get_Yesterdays_Active_Challenges')?['value']",
+      "steps": [
+        {
+          "name": "Set_Archived",
+          "action": "SharePoint-UpdateItem",
+          "list": "DailyChallenges",
+          "itemId": "@{items('Archive_Yesterdays_Challenges')?['ID']}",
+          "fields": {
+            "PublishStatus": "Archived",
+            "IsActive": false
+          }
+        }
+      ]
+    }
+  ]
+}

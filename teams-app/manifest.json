@@ -26,14 +26,14 @@
     {
       "entityId": "todaysgame",
       "name": "Today's Game",
-      "contentUrl": "https://{teamSiteDomain}/_layouts/15/TeamsLogon.aspx?SPFX=true&dest={teamSitePath}/_layouts/15/workbench.aspx",
-      "websiteUrl": "https://{teamSiteDomain}{teamSitePath}",
+      "contentUrl": "https://{teamSiteDomain}/sites/TeamsGamesData/SitePages/DailyGame.aspx",
+      "websiteUrl": "https://{teamSiteDomain}/sites/TeamsGamesData/SitePages/DailyGame.aspx",
       "scopes": ["personal"]
     }
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://{teamSiteDomain}{teamSitePath}/_layouts/15/TeamsConfiguration.aspx?componentId=d3e4f5a6-b7c8-9012-defa-b12345678902",
+      "configurationUrl": "https://{teamSiteDomain}/sites/TeamsGamesData/_layouts/15/TeamsConfiguration.aspx?componentId=d3e4f5a6-b7c8-9012-defa-b12345678902",
       "canUpdateConfiguration": true,
       "scopes": ["team", "groupChat"]
     }

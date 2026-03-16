@@ -310,11 +310,15 @@ Write-Host "[7/8] Configuring list permissions..." -ForegroundColor Yellow
 $everyoneGroup = "Everyone except external users"
 
 Write-Host "  Breaking inheritance on Submissions list (no user access)..." -ForegroundColor Yellow
-Set-PnPList -Identity "Submissions" -BreakRoleInheritance -CopyRoleAssignments:$false | Out-Null
+$submList = Get-PnPList -Identity "Submissions"
+$submList.BreakRoleInheritance($false, $false)
+Invoke-PnPQuery
 Write-Host "  Submissions list locked down." -ForegroundColor Green
 
 Write-Host "  Breaking inheritance on SubmissionQueue list..." -ForegroundColor Yellow
-Set-PnPList -Identity "SubmissionQueue" -BreakRoleInheritance -CopyRoleAssignments:$false | Out-Null
+$queueList = Get-PnPList -Identity "SubmissionQueue"
+$queueList.BreakRoleInheritance($false, $false)
+Invoke-PnPQuery
 
 $ownersGroup = Get-PnPGroup -AssociatedOwnerGroup
 Set-PnPListPermission -Identity "SubmissionQueue" -Group $ownersGroup -AddRole "Full Control" | Out-Null
@@ -336,9 +340,37 @@ Set-PnPListPermission -Identity "SubmissionQueue" -User $everyoneGroup -AddRole 
 Write-Host "  SubmissionQueue: Everyone=AddOnly (submit only, no read-back)." -ForegroundColor Green
 
 # -------------------------------------------------------
-# [8/8] Seed initial data
+# [8/9] Create DailyGame SharePoint page
 # -------------------------------------------------------
-Write-Host "[8/8] Seeding initial data..." -ForegroundColor Yellow
+Write-Host "[8/9] Creating DailyGame.aspx page..." -ForegroundColor Yellow
+$webPartId = "d3e4f5a6-b7c8-9012-defa-b12345678902"  # matches DailyGameWebPart.manifest.json
+$pageName  = "DailyGame"
+
+$existingPage = Get-PnPPage -Identity "$pageName" -ErrorAction SilentlyContinue
+if ($null -eq $existingPage) {
+    Add-PnPPage -Name $pageName -Title "Daily Games" -LayoutType SingleWebPartAppPage -CommentsEnabled:$false | Out-Null
+    # Add the web part component — only works after the .sppkg has been deployed to the App Catalog.
+    # If the component isn't available yet we skip and note it for later.
+    try {
+        $comp = Get-PnPPageComponent -Page $pageName -ErrorAction SilentlyContinue |
+                Where-Object { $_.Id -eq $webPartId }
+        if ($null -eq $comp) {
+            Add-PnPPageWebPart -Page $pageName -Component $webPartId `
+                -WebPartProperties @{ siteUrl = ""; gameId = "wordle" } | Out-Null
+        }
+    } catch {
+        Write-Host "  NOTE: web part not added — deploy the .sppkg first, then add it to DailyGame.aspx." -ForegroundColor Yellow
+    }
+    Publish-PnPPage -Identity $pageName | Out-Null
+    Write-Host "  DailyGame.aspx created and published." -ForegroundColor Green
+} else {
+    Write-Host "  DailyGame.aspx already exists, skipping." -ForegroundColor Gray
+}
+
+# -------------------------------------------------------
+# [9/9] Seed initial data
+# -------------------------------------------------------
+Write-Host "[9/9] Seeding initial data..." -ForegroundColor Yellow
 
 $existingGame = Get-PnPListItem -List "Games" -Query "<View><Query><Where><Eq><FieldRef Name='Title'/><Value Type='Text'>wordle</Value></Eq></Where></Query></View>"
 if ($existingGame.Count -eq 0) {
@@ -356,9 +388,11 @@ if ($existingGame.Count -eq 0) {
 
 Write-Host "`n=== Provisioning complete ===" -ForegroundColor Cyan
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "  1. Add daily challenge entries to DailyChallenges list" -ForegroundColor White
+Write-Host "  1. Seed daily challenges: .\Seed-DailyChallenges.ps1 (same params + -Salt 'your-secret-salt')" -ForegroundColor White
 Write-Host "  2. Build Power Automate flows (see flows/README.md)" -ForegroundColor White
 Write-Host "  3. Run: gulp bundle --ship  then  gulp package-solution --ship" -ForegroundColor White
-Write-Host "  4. Upload .sppkg to App Catalog and sync to Teams" -ForegroundColor White
+Write-Host "  4. Upload .sppkg to App Catalog" -ForegroundColor White
+Write-Host "  5. Package teams-app/manifest.json as teams-app.zip and upload to Teams Admin Center" -ForegroundColor White
 Write-Host ""
-Write-Host "Site URL: $SiteUrl" -ForegroundColor Cyan
+Write-Host "Site URL   : $SiteUrl" -ForegroundColor Cyan
+Write-Host "Game page  : $SiteUrl/SitePages/DailyGame.aspx" -ForegroundColor Cyan
