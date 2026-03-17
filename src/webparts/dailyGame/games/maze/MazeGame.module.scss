@@ -1,0 +1,118 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.mazeContainer {
+  position: relative;
+  border: 2px solid #555;
+  display: inline-block;
+  background: #1a1a1c;
+  user-select: none;
+}
+
+.grid {
+  display: grid;
+}
+
+.cell {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.player {
+  position: absolute;
+  border-radius: 50%;
+  background: #2980b9;
+  box-shadow: 0 0 8px rgba(41,128,185,0.8);
+  z-index: 2;
+  transition: all 0.08s ease;
+}
+
+.exit {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  z-index: 1;
+}
+
+.controls {
+  display: grid;
+  grid-template-areas:
+    ". up ."
+    "left down right";
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.dpad {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  border: none;
+  background: #3a3a3c;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover  { background: #555; }
+  &:active { background: #2980b9; }
+
+  &.dUp    { grid-area: up;    }
+  &.dDown  { grid-area: down;  }
+  &.dLeft  { grid-area: left;  }
+  &.dRight { grid-area: right; }
+}
+
+.stats {
+  font-size: 13px;
+  color: #aaa;
+}
+
+.message {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 4px;
+  color: #fff;
+  text-align: center;
+}
+
+.messageWin { background: #538d4e; }
+
+.admireBadge {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  padding: 8px 16px;
+  background: rgba(83,141,78,0.12);
+  border-radius: 4px;
+  color: #1e3a1e;
+}
+
+.submittedBadge {
+  font-size: 13px;
+  color: #538d4e;
+  font-weight: 600;
+  padding: 6px 14px;
+  background: rgba(83,141,78,0.15);
+  border-radius: 4px;
+}
+
+.alreadyPlayed {
+  text-align: center;
+  padding: 40px 20px;
+  h2 { font-size: 18px; margin-bottom: 8px; }
+  p  { color: #605e5c; font-size: 14px; }
+}

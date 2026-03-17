@@ -16,42 +16,44 @@ function formatDuration(seconds: number): string {
 export default function Leaderboard({ entries, currentUserId }: ILeaderboardProps): React.ReactElement {
   if (entries.length === 0) {
     return (
-      <div className={styles.empty}>
-        <p>No scores yet today. Be the first to play!</p>
-        <p className={styles.hint}>The leaderboard refreshes at midnight.</p>
+      <div style={{ padding: '20px 0', color: '#888', fontSize: 13, textAlign: 'center' }}>
+        <p>No scores yet today.</p>
+        <p style={{ marginTop: 4, fontSize: 12 }}>Scores appear within ~1 minute of submission.</p>
       </div>
     );
   }
 
   return (
-    <div className={styles.wrapper}>
-      <h2 className={styles.heading}>Today's Leaderboard</h2>
-      <table className={styles.table}>
+    <div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
         <thead>
-          <tr>
-            <th>#</th>
-            <th>Name</th>
-            <th>Attempts</th>
-            <th>Time</th>
-            <th>Streak</th>
+          <tr style={{ color: '#888', textAlign: 'left', borderBottom: '1px solid #2a2a2c' }}>
+            <th style={{ padding: '4px 8px', width: 32 }}>#</th>
+            <th style={{ padding: '4px 8px' }}>Name</th>
+            <th style={{ padding: '4px 8px' }}>Tries</th>
+            <th style={{ padding: '4px 8px' }}>Time</th>
           </tr>
         </thead>
         <tbody>
-          {entries.map(entry => (
+          {entries.map((entry, i) => (
             <tr
-              key={entry.userId}
-              className={entry.userId === currentUserId ? styles.currentUser : ''}
+              key={`${entry.userId}-${i}`}
+              style={{
+                background: entry.userId === currentUserId ? 'rgba(0,120,212,0.12)' : i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)',
+                borderBottom: '1px solid #1e1e20',
+              }}
             >
-              <td className={styles.rank}>
+              <td style={{ padding: '6px 8px', fontWeight: 700, color: entry.rank <= 3 ? '#f1c40f' : '#ccc' }}>
                 {entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : entry.rank}
               </td>
-              <td className={styles.name}>
+              <td style={{ padding: '6px 8px', color: entry.userId === currentUserId ? '#4db8ff' : '#fff' }}>
                 {entry.displayName}
-                {entry.userId === currentUserId ? <span className={styles.you}> (you)</span> : null}
+                {entry.userId === currentUserId ? <span style={{ color: '#888', fontSize: 11, marginLeft: 4 }}>(you)</span> : null}
               </td>
-              <td>{entry.attempts > 6 ? 'X' : entry.attempts}</td>
-              <td>{formatDuration(entry.durationSeconds)}</td>
-              <td>{entry.currentStreak > 0 ? `🔥 ${entry.currentStreak}` : '-'}</td>
+              <td style={{ padding: '6px 8px', color: '#ccc' }}>
+                {entry.attempts > 20 ? `${entry.attempts} moves` : entry.attempts > 6 ? 'X' : `${entry.attempts}`}
+              </td>
+              <td style={{ padding: '6px 8px', color: '#888' }}>{formatDuration(entry.durationSeconds)}</td>
             </tr>
           ))}
         </tbody>

@@ -1,0 +1,82 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+.cell {
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.08s;
+  font-family: inherit;
+
+  &:hover  { transform: scale(1.05); }
+  &:active { transform: scale(0.97); }
+}
+
+.cellOn {
+  background: #f1c40f;
+  box-shadow: 0 0 14px rgba(241,196,15,0.9), inset 0 -3px 6px rgba(0,0,0,0.2);
+}
+
+.cellOff {
+  background: #2a2a2c;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.stats {
+  font-size: 13px;
+  color: #aaa;
+}
+
+.message {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 4px;
+  color: #fff;
+  text-align: center;
+  background: #538d4e;
+}
+
+.admireBadge {
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  padding: 8px 16px;
+  background: rgba(83,141,78,0.12);
+  border-radius: 4px;
+  color: #1e3a1e;
+}
+
+.submittedBadge {
+  font-size: 13px;
+  color: #538d4e;
+  font-weight: 600;
+  padding: 6px 14px;
+  background: rgba(83,141,78,0.15);
+  border-radius: 4px;
+}
+
+.alreadyPlayed {
+  text-align: center;
+  padding: 40px 20px;
+  h2 { font-size: 18px; margin-bottom: 8px; }
+  p  { color: #605e5c; font-size: 14px; }
+}

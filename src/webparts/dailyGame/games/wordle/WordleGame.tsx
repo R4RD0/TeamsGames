@@ -15,7 +15,7 @@ interface IWordleGameProps {
   challenge: IDailyChallenge;
   hasSubmittedToday: boolean;
   userDisplayName: string;
-  onSubmit: (attempts: number, durationSeconds: number, resultPayload: object) => Promise<void>;
+  onSubmit: (attempts: number, durationSeconds: number, resultPayload: object, won: boolean) => Promise<void>;
 }
 
 interface IWordleGameState extends IWordleState {
@@ -121,14 +121,14 @@ export default class WordleGame extends React.Component<IWordleGameProps, IWordl
       const durationSeconds = Math.floor((Date.now() - this.state.startTime) / 1000);
       const attemptsUsed = won ? nextRow : this.props.challenge.maxAttempts + 1;
       const payload = buildResultPayload(newGuesses, won, attemptsUsed);
-      this.handleGameEnd(attemptsUsed, durationSeconds, payload);
+      this.handleGameEnd(attemptsUsed, durationSeconds, payload, won);
     }
   }
 
-  private async handleGameEnd(attempts: number, durationSeconds: number, payload: object): Promise<void> {
+  private async handleGameEnd(attempts: number, durationSeconds: number, payload: object, won: boolean): Promise<void> {
     this.setState({ submitting: true });
     try {
-      await this.props.onSubmit(attempts, durationSeconds, payload);
+      await this.props.onSubmit(attempts, durationSeconds, payload, won);
       this.setState({ submitting: false, submitted: true });
     } catch {
       this.setState({ submitting: false, message: 'Score saved locally. Submission will retry.' });

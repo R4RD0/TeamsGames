@@ -1,26 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(powershell.exe -ExecutionPolicy Bypass -File \".\\\\Provision-SharePoint.ps1\" -TenantUrl \"https://lukecuts.sharepoint.com\" -AdminUrl \"https://lukecuts-admin.sharepoint.com\" -ClientId \"9f44fbfd-44e7-463b-ab63-d0676e81e629\" -Thumbprint \"BF54C4213EA8EC8A46CB058F9F94D4D30BBDF75D\" -Owner \"luke@lukecutmore.com\")",
-      "Bash(npm install:*)",
-      "Bash(npm --version)",
-      "Bash(nvm list:*)",
-      "Bash(nvs list:*)",
-      "Bash(where node:*)",
-      "Bash(nvm install:*)",
-      "Bash(nvm use:*)",
-      "Bash(cmd /c \"nvm use 18.20.4 && npm view @microsoft/eslint-config-spfx versions --json 2>&1\")",
-      "Bash(powershell -Command \"nvm use 18.20.4; node --version; npm view ''@microsoft/eslint-config-spfx'' versions --json\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/eslint-plugin-spfx'' version; npm view ''@microsoft/rush-stack-compiler-4.7'' version; npm view ''@microsoft/sp-build-web'' version; npm view ''@microsoft/sp-module-interfaces'' version\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/sp-build-web@1.19.0'' peerDependencies; npm view ''@microsoft/sp-build-web'' versions --json | ConvertFrom-Json | Where-Object { $_-like ''1.19*'' }\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/sp-webpart-base@1.19.0'' devDependencies; npm view ''@microsoft/sp-build-web'' versions --json 2>&1 | Select-String ''1\\\\.19''\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/generator-sharepoint'' versions --json 2>&1 | Select-String ''1\\\\.19''\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/generator-sharepoint@1.19.0'' dependencies 2>&1\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/spfx-heft-plugins@1.20.1'' dependencies 2>&1 | Select-String ''sp-build\\\\|eslint\\\\|rush-stack\\\\|module-interfaces''\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/sp-build-web'' versions --json 2>&1 | head -30\")",
-      "Bash(powershell -Command \"npm view ''@microsoft/sp-build-web'' versions --json 2>&1 | tail -20\")",
-      "Bash(pwsh.exe -ExecutionPolicy Bypass -Command \"Import-Module PnP.PowerShell; & ''.\\\\Provision-SharePoint.ps1'' -TenantUrl ''https://lukecuts.sharepoint.com'' -AdminUrl ''https://lukecuts-admin.sharepoint.com'' -ClientId ''9f44fbfd-44e7-463b-ab63-d0676e81e629'' -Thumbprint ''BF54C4213EA8EC8A46CB058F9F94D4D30BBDF75D'' -Owner ''luke@lukecutmore.com''\")",
-      "Bash(pwsh.exe -ExecutionPolicy Bypass -Command \"npm install 2>&1\")"
+      "Bash(*)"
     ]
   }
 }

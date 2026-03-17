@@ -1,66 +1,244 @@
+$accent: #0078d4;
+$bg: #121213;
+$card-radius: 12px;
+
 .app {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  max-width: 600px;
+  max-width: 680px;
   margin: 0 auto;
-  padding: 0;
+  padding: 0 0 40px;
+  background: $bg;
+  color: #fff;
   min-height: 500px;
 }
 
+/* ── Header ── */
 .header {
-  padding: 16px 20px 0;
-  border-bottom: 1px solid #e1e1e1;
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #2a2a2c;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .title {
   font-size: 22px;
-  font-weight: 700;
-  color: #0078d4;
-  margin: 0 0 12px;
-  letter-spacing: -0.3px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0;
+  letter-spacing: -0.5px;
 }
 
-.tabs {
+.userInfo {
+  font-size: 13px;
+  color: #888;
+}
+
+/* ── Stats bar ── */
+.statsBar {
   display: flex;
-  gap: 4px;
+  gap: 20px;
+  padding: 10px 20px;
+  background: #1a1a1c;
+  border-bottom: 1px solid #2a2a2c;
+  font-size: 13px;
+  flex-wrap: wrap;
 }
 
-.tab {
+.statItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ccc;
+  font-weight: 500;
+
+  strong { color: #fff; margin-right: 2px; }
+}
+
+/* ── Game cards ── */
+.cardsSection {
+  padding: 16px 16px 0;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: #666;
+  margin: 0 0 10px;
+  padding-left: 2px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.card {
+  border-radius: $card-radius;
+  border: 2px solid transparent;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, opacity 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+  min-height: 90px;
+
+  &:hover { transform: translateY(-2px); }
+  &:active { transform: translateY(0); }
+}
+
+.cardActive {
+  border-color: rgba(255,255,255,0.5) !important;
+}
+
+.cardDone {
+  opacity: 0.75;
+}
+
+.cardDisabled {
+  opacity: 0.35;
+  cursor: default;
+  &:hover { transform: none; }
+}
+
+.cardIcon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.cardName {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
+}
+
+.cardDesc {
+  font-size: 11px;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.3;
+}
+
+.cardStatus {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  font-size: 18px;
+}
+
+.cardStreak {
+  font-size: 11px;
+  color: rgba(255,255,255,0.8);
+  margin-top: 2px;
+}
+
+/* ── How to play toggle ── */
+.howToggle {
   background: none;
   border: none;
-  padding: 8px 14px;
-  font-size: 14px;
+  color: rgba(255,255,255,0.6);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 0;
   font-family: inherit;
-  color: #605e5c;
+  text-decoration: underline;
+  &:hover { color: #fff; }
+}
+
+.howContent {
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(255,255,255,0.75);
+  line-height: 1.5;
+  background: rgba(0,0,0,0.3);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+/* ── Active game area ── */
+.gameArea {
+  margin: 12px 16px 0;
+  background: #1a1a1c;
+  border-radius: $card-radius;
+  padding: 16px;
+  border: 1px solid #2a2a2c;
+}
+
+.gameAreaHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.gameAreaTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  color: #888;
+  font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  &:hover { color: #fff; }
+}
+
+/* ── Leaderboard ── */
+.lbSection {
+  margin: 16px 16px 0;
+}
+
+.lbTabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #2a2a2c;
+  margin-bottom: 12px;
+}
+
+.lbTab {
+  background: none;
+  border: none;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #888;
   cursor: pointer;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
-  transition: color 0.15s, border-color 0.15s;
-
-  &:hover {
-    color: #0078d4;
-  }
+  font-family: inherit;
+  transition: color 0.15s;
+  &:hover { color: #ccc; }
 }
 
-.tabActive {
-  color: #0078d4;
+.lbTabActive {
+  color: $accent;
   font-weight: 600;
-  border-bottom-color: #0078d4;
+  border-bottom-color: $accent;
 }
 
-.content {
-  padding: 20px;
-}
-
+/* ── Loading / Error ── */
 .loading {
   text-align: center;
   color: #605e5c;
-  padding: 40px 0;
+  padding: 60px 0;
   font-size: 14px;
 }
 
 .error {
   text-align: center;
   color: #a4262c;
-  padding: 40px 0;
+  padding: 60px 0;
   font-size: 14px;
 }
